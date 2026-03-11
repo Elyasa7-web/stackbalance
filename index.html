@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Stack & Balance — Blokları Dengede Tut!</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --navy: #0a0a1a;
+    --deep: #0d0d2b;
+    --accent1: #ff6b6b;
+    --accent2: #ffd93d;
+    --accent3: #6bcb77;
+    --accent4: #4d96ff;
+    --accent5: #c77dff;
+    --text: #e8e8f0;
+    --muted: #888899;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--navy);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    overflow-x: hidden;
+  }
+
+  /* STARS */
+  .stars {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+  }
+  .star {
+    position: absolute;
+    border-radius: 50%;
+    background: white;
+    animation: twinkle var(--d, 3s) ease-in-out infinite alternate;
+  }
+  @keyframes twinkle {
+    from { opacity: 0.1; transform: scale(1); }
+    to { opacity: 0.9; transform: scale(1.3); }
+  }
+
+  /* NAV */
+  nav {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 100;
+    padding: 20px 40px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: rgba(10,10,26,0.85);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+  }
+  .nav-logo {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 1.3rem;
+    background: linear-gradient(135deg, var(--accent2), var(--accent1));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .nav-links a {
+    color: var(--muted);
+    text-decoration: none;
+    margin-left: 30px;
+    font-size: 0.9rem;
+    transition: color 0.2s;
+  }
+  .nav-links a:hover { color: var(--text); }
+
+  /* HERO */
+  .hero {
+    position: relative;
+    z-index: 1;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 100px 20px 60px;
+  }
+
+  .blocks-icon {
+    width: 140px;
+    height: 140px;
+    margin: 0 auto 32px;
+    animation: float 3s ease-in-out infinite;
+    filter: drop-shadow(0 0 30px rgba(255,217,61,0.4));
+  }
+  @keyframes float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-12px); }
+  }
+
+  .block-stack {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    margin: 0 auto 32px;
+    animation: float 3s ease-in-out infinite;
+    filter: drop-shadow(0 0 30px rgba(255,217,61,0.3));
+  }
+  .block {
+    border-radius: 8px;
+    height: 22px;
+    animation: glow 2s ease-in-out infinite alternate;
+  }
+  .b1 { width: 90px; background: var(--accent2); animation-delay: 0s; }
+  .b2 { width: 105px; background: var(--accent3); animation-delay: 0.2s; }
+  .b3 { width: 115px; background: var(--accent5); animation-delay: 0.4s; }
+  .b4 { width: 125px; background: var(--accent4); animation-delay: 0.6s; }
+  .b5 { width: 135px; background: var(--accent1); animation-delay: 0.8s; }
+  @keyframes glow {
+    from { filter: brightness(1); }
+    to { filter: brightness(1.3) saturate(1.2); }
+  }
+
+  .hero-title {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: clamp(2.8rem, 8vw, 5.5rem);
+    line-height: 1.05;
+    margin-bottom: 20px;
+    background: linear-gradient(135deg, #fff 0%, var(--accent2) 50%, var(--accent1) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .hero-sub {
+    font-size: clamp(1rem, 2.5vw, 1.3rem);
+    color: var(--muted);
+    max-width: 500px;
+    line-height: 1.6;
+    margin-bottom: 40px;
+  }
+
+  .badges {
+    display: flex;
+    gap: 12px;
+    justify-content: center;
+    flex-wrap: wrap;
+    margin-bottom: 50px;
+  }
+  .badge {
+    padding: 8px 18px;
+    border-radius: 100px;
+    font-size: 0.85rem;
+    font-weight: 500;
+    border: 1px solid;
+  }
+  .badge-red { color: var(--accent1); border-color: rgba(255,107,107,0.3); background: rgba(255,107,107,0.08); }
+  .badge-yellow { color: var(--accent2); border-color: rgba(255,217,61,0.3); background: rgba(255,217,61,0.08); }
+  .badge-green { color: var(--accent3); border-color: rgba(107,203,119,0.3); background: rgba(107,203,119,0.08); }
+  .badge-blue { color: var(--accent4); border-color: rgba(77,150,255,0.3); background: rgba(77,150,255,0.08); }
+
+  .cta-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 16px 36px;
+    background: linear-gradient(135deg, var(--accent3), var(--accent4));
+    color: white;
+    text-decoration: none;
+    border-radius: 100px;
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 1.1rem;
+    transition: transform 0.2s, box-shadow 0.2s;
+    box-shadow: 0 8px 30px rgba(77,150,255,0.3);
+  }
+  .cta-btn:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 16px 40px rgba(77,150,255,0.4);
+  }
+  .cta-soon {
+    margin-top: 14px;
+    font-size: 0.82rem;
+    color: var(--muted);
+  }
+
+  /* FEATURES */
+  .section {
+    position: relative;
+    z-index: 1;
+    padding: 100px 20px;
+    max-width: 1100px;
+    margin: 0 auto;
+  }
+
+  .section-label {
+    font-size: 0.8rem;
+    font-weight: 500;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--accent4);
+    margin-bottom: 14px;
+  }
+
+  .section-title {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: clamp(1.8rem, 4vw, 2.8rem);
+    margin-bottom: 60px;
+    line-height: 1.2;
+  }
+
+  .features-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 20px;
+  }
+
+  .feature-card {
+    background: rgba(255,255,255,0.03);
+    border: 1px solid rgba(255,255,255,0.07);
+    border-radius: 20px;
+    padding: 32px;
+    transition: transform 0.2s, border-color 0.2s;
+  }
+  .feature-card:hover {
+    transform: translateY(-4px);
+    border-color: rgba(255,255,255,0.15);
+  }
+
+  .feature-icon {
+    font-size: 2rem;
+    margin-bottom: 16px;
+  }
+
+  .feature-title {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 1.1rem;
+    margin-bottom: 10px;
+    color: white;
+  }
+
+  .feature-desc {
+    color: var(--muted);
+    font-size: 0.92rem;
+    line-height: 1.6;
+  }
+
+  /* HOW TO PLAY */
+  .steps {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    max-width: 600px;
+  }
+
+  .step {
+    display: flex;
+    gap: 20px;
+    align-items: flex-start;
+  }
+
+  .step-num {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 1rem;
+    flex-shrink: 0;
+  }
+  .step:nth-child(1) .step-num { background: rgba(255,107,107,0.15); color: var(--accent1); border: 1px solid rgba(255,107,107,0.3); }
+  .step:nth-child(2) .step-num { background: rgba(255,217,61,0.15); color: var(--accent2); border: 1px solid rgba(255,217,61,0.3); }
+  .step:nth-child(3) .step-num { background: rgba(107,203,119,0.15); color: var(--accent3); border: 1px solid rgba(107,203,119,0.3); }
+  .step:nth-child(4) .step-num { background: rgba(77,150,255,0.15); color: var(--accent4); border: 1px solid rgba(77,150,255,0.3); }
+
+  .step-content h3 {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    margin-bottom: 6px;
+  }
+  .step-content p { color: var(--muted); line-height: 1.6; font-size: 0.95rem; }
+
+  /* DIVIDER */
+  .divider {
+    width: 100%;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.08), transparent);
+    margin: 0 auto;
+  }
+
+  /* PRIVACY */
+  .privacy-section {
+    position: relative;
+    z-index: 1;
+    padding: 100px 20px;
+    max-width: 800px;
+    margin: 0 auto;
+  }
+
+  .privacy-box {
+    background: rgba(255,255,255,0.02);
+    border: 1px solid rgba(255,255,255,0.07);
+    border-radius: 24px;
+    padding: 48px;
+  }
+
+  .privacy-box h2 {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 1.8rem;
+    margin-bottom: 8px;
+  }
+
+  .privacy-date {
+    color: var(--muted);
+    font-size: 0.85rem;
+    margin-bottom: 36px;
+  }
+
+  .privacy-box h3 {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 1rem;
+    margin: 28px 0 10px;
+    color: var(--accent4);
+  }
+
+  .privacy-box p, .privacy-box li {
+    color: var(--muted);
+    line-height: 1.7;
+    font-size: 0.93rem;
+  }
+
+  .privacy-box ul {
+    padding-left: 20px;
+    margin-top: 8px;
+  }
+
+  .privacy-box li { margin-bottom: 6px; }
+
+  /* FOOTER */
+  footer {
+    position: relative;
+    z-index: 1;
+    text-align: center;
+    padding: 40px 20px;
+    border-top: 1px solid rgba(255,255,255,0.06);
+    color: var(--muted);
+    font-size: 0.85rem;
+  }
+
+  footer a { color: var(--accent4); text-decoration: none; }
+
+  @media (max-width: 600px) {
+    nav { padding: 16px 20px; }
+    .nav-links { display: none; }
+    .privacy-box { padding: 28px 20px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- STARS -->
+<div class="stars" id="stars"></div>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-logo">Stack & Balance</div>
+  <div class="nav-links">
+    <a href="#features">Özellikler</a>
+    <a href="#howto">Nasıl Oynanır</a>
+    <a href="#privacy">Gizlilik</a>
+    <a href="mailto:f.b_2002@hotmail.com">İletişim</a>
+  </div>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="block-stack">
+    <div class="block b1"></div>
+    <div class="block b2"></div>
+    <div class="block b3"></div>
+    <div class="block b4"></div>
+    <div class="block b5"></div>
+  </div>
+
+  <h1 class="hero-title">Stack &amp; Balance</h1>
+  <p class="hero-sub">Blokları mükemmel hizala, dengede tut ve ne kadar yükseğe çıkabileceğini keşfet!</p>
+
+  <div class="badges">
+    <span class="badge badge-yellow">⚡ Hız Artar</span>
+    <span class="badge badge-green">✨ Perfect Combo</span>
+    <span class="badge badge-blue">🏆 Liderlik Tablosu</span>
+    <span class="badge badge-red">🎨 5 Tema</span>
+  </div>
+
+  <div style="text-align:center">
+    <a href="#" class="cta-btn">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z"/></svg>
+      Google Play'de İndir
+    </a>
+    <p class="cta-soon">Yakında Play Store'da!</p>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- FEATURES -->
+<section class="section" id="features">
+  <p class="section-label">Özellikler</p>
+  <h2 class="section-title">Neden Stack & Balance?</h2>
+
+  <div class="features-grid">
+    <div class="feature-card">
+      <div class="feature-icon">🎮</div>
+      <h3 class="feature-title">Kolay Kontrol</h3>
+      <p class="feature-desc">Sadece ekrana dokun. Basit ama ustalaşması zor bir oyun deneyimi!</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">⚡</div>
+      <h3 class="feature-title">Artan Hız</h3>
+      <p class="feature-desc">Her blokla hız artar. Dikkatini topla, reflekslerini test et!</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">✨</div>
+      <h3 class="feature-title">Perfect & Combo</h3>
+      <p class="feature-desc">Mükemmel hizalamalar yaparak combo zinciri oluştur, ekstra puan kazan!</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">🎨</div>
+      <h3 class="feature-title">5 Farklı Tema</h3>
+      <p class="feature-desc">Sıcak, Soğuk, Doğa, Altın veya Galaksi — kendi stilini seç!</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">🏆</div>
+      <h3 class="feature-title">Liderlik Tablosu</h3>
+      <p class="feature-desc">En iyi 5 skorunu kaydet ve rekorunu kırmaya çalış!</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">💥</div>
+      <h3 class="feature-title">Görsel Efektler</h3>
+      <p class="feature-desc">Parçalanma efektleri, yıldız arka plan ve parlak trail animasyonları!</p>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- HOW TO PLAY -->
+<section class="section" id="howto">
+  <p class="section-label">Nasıl Oynanır</p>
+  <h2 class="section-title">4 Adımda Oyna</h2>
+
+  <div class="steps">
+    <div class="step">
+      <div class="step-num">1</div>
+      <div class="step-content">
+        <h3>Oyunu Başlat</h3>
+        <p>Ana menüden "Oyna"ya bas. 3-2-1 geri sayımı tamamlanınca oyun başlar.</p>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num">2</div>
+      <div class="step-content">
+        <h3>Bloğu İzle</h3>
+        <p>Blok sağa sola hareket eder. Doğru an gelince ekrana dokun!</p>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num">3</div>
+      <div class="step-content">
+        <h3>Mükemmel Hizala</h3>
+        <p>Ne kadar iyi hizalarsan blok o kadar büyük kalır. Perfect yaparsan 2 puan!</p>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num">4</div>
+      <div class="step-content">
+        <h3>Rekorunu Kır</h3>
+        <p>Hız giderek artar. Ne kadar yükseğe çıkabileceğini test et!</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- PRIVACY POLICY -->
+<section class="privacy-section" id="privacy">
+  <div class="privacy-box">
+    <h2>Gizlilik Politikası</h2>
+    <p class="privacy-date">Son güncelleme: Mart 2026</p>
+
+    <p>Stack & Balance uygulamasını kullandığınız için teşekkür ederiz. Gizliliğiniz bizim için önemlidir. Bu politika, uygulamamızın veri toplama ve kullanma pratiklerini açıklamaktadır.</p>
+
+    <h3>Toplanan Veriler</h3>
+    <p>Stack & Balance uygulaması <strong>hiçbir kişisel veri toplamamaktadır.</strong> Uygulama yalnızca aşağıdaki verileri cihazınızda yerel olarak saklar:</p>
+    <ul>
+      <li>En yüksek skorunuz</li>
+      <li>Oyun istatistikleriniz (toplam oyun sayısı, toplam blok sayısı)</li>
+      <li>Seçtiğiniz tema tercihi</li>
+      <li>Müzik açık/kapalı tercihi</li>
+    </ul>
+    <p>Bu veriler yalnızca cihazınızda saklanır ve hiçbir sunucuya gönderilmez.</p>
+
+    <h3>Üçüncü Taraf Hizmetler</h3>
+    <p>Uygulamamız herhangi bir üçüncü taraf analitik, reklam veya izleme hizmeti kullanmamaktadır.</p>
+
+    <h3>İnternet Bağlantısı</h3>
+    <p>Stack & Balance tamamen çevrimdışı çalışır. İnternet bağlantısı gerektirmez ve internet üzerinden veri göndermez veya almaz.</p>
+
+    <h3>Çocukların Gizliliği</h3>
+    <p>Uygulamamız her yaştan kullanıcıya uygundur. Kişisel veri toplamadığımız için çocuklar da güvenle kullanabilir.</p>
+
+    <h3>Değişiklikler</h3>
+    <p>Bu gizlilik politikasını zaman zaman güncelleyebiliriz. Değişiklikler bu sayfada yayınlanacaktır.</p>
+
+    <h3>İletişim</h3>
+    <p>Gizlilik politikamız hakkında sorularınız için bize ulaşın:<br>
+    📧 <a href="mailto:f.b_2002@hotmail.com" style="color: var(--accent4);">f.b_2002@hotmail.com</a></p>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <p>© 2026 Stack & Balance. Tüm hakları saklıdır.</p>
+  <p style="margin-top:8px"><a href="#privacy">Gizlilik Politikası</a> · <a href="mailto:f.b_2002@hotmail.com">İletişim</a></p>
+</footer>
+
+<script>
+  // Generate stars
+  const starsEl = document.getElementById('stars');
+  for (let i = 0; i < 120; i++) {
+    const star = document.createElement('div');
+    star.className = 'star';
+    const size = Math.random() * 2.5 + 0.5;
+    star.style.cssText = `
+      width: ${size}px;
+      height: ${size}px;
+      left: ${Math.random() * 100}%;
+      top: ${Math.random() * 100}%;
+      --d: ${Math.random() * 3 + 1.5}s;
+      animation-delay: ${Math.random() * 3}s;
+      opacity: ${Math.random() * 0.5 + 0.1};
+    `;
+    starsEl.appendChild(star);
+  }
+
+  // Smooth scroll
+  document.querySelectorAll('a[href^="#"]').forEach(a => {
+    a.addEventListener('click', e => {
+      e.preventDefault();
+      const target = document.querySelector(a.getAttribute('href'));
+      if (target) target.scrollIntoView({ behavior: 'smooth' });
+    });
+  });
+</script>
+
+</body>
+</html>
